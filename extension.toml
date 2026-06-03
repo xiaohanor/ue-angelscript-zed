@@ -1,0 +1,32 @@
+id = "unreal-angelscript"
+name = "Unreal Angelscript"
+description = "Angelscript language support for Unreal Engine projects."
+version = "0.1.5"
+schema_version = 1
+authors = ["Hazelight"]
+repository = "https://github.com/Hazelight/vscode-unreal-angelscript"
+themes = []
+icon_themes = []
+languages = ["languages/angelscript"]
+
+[lib]
+kind = "Rust"
+version = "0.7.0"
+
+[grammars.cpp]
+repository = "https://github.com/tree-sitter/tree-sitter-cpp"
+rev = "f41e1a044c8a84ea9fa8577fdd2eab92ec96de02"
+
+[language_servers.ue-angelscript-ls]
+name = "Unreal Angelscript Language Server"
+language = "Angelscript"
+
+[language_servers.ue-angelscript-ls.language_ids]
+"Angelscript" = "angelscript"
+
+[debug_adapters.Angelscript]
+
+[[capabilities]]
+kind = "process:exec"
+command = "node"
+args = ["--version"]

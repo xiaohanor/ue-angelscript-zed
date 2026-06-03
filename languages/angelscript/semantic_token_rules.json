@@ -1,0 +1,83 @@
+[
+  {
+    "token_type": "as_typename",
+    "style": ["type"]
+  },
+  {
+    "token_type": "as_typename_component",
+    "style": ["type"]
+  },
+  {
+    "token_type": "as_typename_actor",
+    "style": ["type"]
+  },
+  {
+    "token_type": "as_typename_delegate",
+    "style": ["type"]
+  },
+  {
+    "token_type": "as_typename_event",
+    "style": ["type"]
+  },
+  {
+    "token_type": "as_typename_struct",
+    "style": ["type"]
+  },
+  {
+    "token_type": "as_typename_primitive",
+    "style": ["type"]
+  },
+  {
+    "token_type": "as_namespace",
+    "style": ["namespace"]
+  },
+  {
+    "token_type": "as_template_base_type",
+    "style": ["type"]
+  },
+  {
+    "token_type": "as_parameter",
+    "style": ["parameter"]
+  },
+  {
+    "token_type": "as_local_variable",
+    "style": ["variable"]
+  },
+  {
+    "token_type": "as_member_variable",
+    "style": ["property"]
+  },
+  {
+    "token_type": "as_member_accessor",
+    "style": ["property"]
+  },
+  {
+    "token_type": "as_global_variable",
+    "style": ["variable"]
+  },
+  {
+    "token_type": "as_global_accessor",
+    "style": ["property"]
+  },
+  {
+    "token_type": "as_member_function",
+    "style": ["function"]
+  },
+  {
+    "token_type": "as_global_function",
+    "style": ["function"]
+  },
+  {
+    "token_type": "as_access_specifier",
+    "style": ["keyword"]
+  },
+  {
+    "token_type": "as_unimported_symbol",
+    "underline": true
+  },
+  {
+    "token_type": "as_unknown_error",
+    "foreground_color": "#d73a49",
+    "font_weight": "bold"
+  }
+]

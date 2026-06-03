@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "Angelscript Debug",
+  "properties": {
+    "request": {
+      "type": "string",
+      "enum": ["launch"],
+      "description": "Starts an Angelscript debug connection to an Unreal Editor or game instance."
+    },
+    "trace": {
+      "type": "boolean",
+      "default": true,
+      "description": "Enable debug adapter protocol logging."
+    },
+    "port": {
+      "type": "integer",
+      "default": 27099,
+      "description": "Port of the Unreal Angelscript debug server."
+    },
+    "hostname": {
+      "type": "string",
+      "default": "127.0.0.1",
+      "description": "Host name of the Unreal Angelscript debug server."
+    },
+    "cwd": {
+      "type": "string",
+      "description": "Project root used for resolving script module paths."
+    }
+  },
+  "required": ["request"]
+}

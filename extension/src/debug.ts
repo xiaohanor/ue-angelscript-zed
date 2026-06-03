@@ -13,19 +13,20 @@ import {
 
 import { DebugProtocol } from 'vscode-debugprotocol';
 import { basename } from 'path';
-import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 
 import * as unreal from './unreal-debugclient';
 
 const { Subject } = require('await-notify');
+const vscodeApi = tryRequireVscode();
 
 
 interface LaunchRequestArguments extends DebugProtocol.LaunchRequestArguments {
     trace?: boolean;
     port?: number;
     hostname?: string;
+    cwd?: string;
 }
 
 interface ASBreakpoint
@@ -211,6 +212,9 @@ export class ASDebugSession extends LoggingDebugSession
     {
         // make sure to 'Stop' the buffered logging if 'trace' is not set
         logger.setup(args.trace ? Logger.LogLevel.Verbose : Logger.LogLevel.Stop, false);
+
+        if (args.cwd && !this._rootPaths.includes(args.cwd))
+            this._rootPaths.unshift(args.cwd);
 
         let hostname = args.hostname ?? this.hostname;
         let port = (args.port !== undefined && args.port > 0) ? args.port : this.port;
@@ -726,18 +730,17 @@ export class ASDebugSession extends LoggingDebugSession
 
     protected setDataBreakpointsRequest(response: DebugProtocol.SetDataBreakpointsResponse, args: DebugProtocol.SetDataBreakpointsArguments, request?: DebugProtocol.Request): void
     {
-        let dataBreakpointConfig = vscode.workspace.getConfiguration("UnrealAngelscript.dataBreakpoints");
-
         this.dataBreakpoints.clear();
         let responseBreakpoints = new Array<DebugProtocol.Breakpoint>();
 
         let dataBreakpoints = new Array<unreal.UnrealDataBreakpoint>();
 
-        const triggerCppDataBreakpoints: boolean = dataBreakpointConfig.get("cppBreakpoints.enable");
+        const dataBreakpointConfig = getDataBreakpointSettings();
+        const triggerCppDataBreakpoints: boolean = dataBreakpointConfig.cppBreakpoints.enable;
 
         const hitCount: number = triggerCppDataBreakpoints ?
-            dataBreakpointConfig.get("cppBreakpoints.triggerCount") :
-            dataBreakpointConfig.get("asBreakpoints.triggerCount");
+            dataBreakpointConfig.cppBreakpoints.triggerCount :
+            dataBreakpointConfig.asBreakpoints.triggerCount;
 
         for (let i = 0; i < args.breakpoints.length; i++)
         {
@@ -901,10 +904,16 @@ export class ASDebugSession extends LoggingDebugSession
     private gatherRootPaths() : Array<string>
     {
         let roots = [];
-        for (let workspaceFolder of vscode.workspace.workspaceFolders)
+
+        if (vscodeApi?.workspace?.workspaceFolders)
         {
-            roots.push(workspaceFolder.uri.fsPath);
+            for (let workspaceFolder of vscodeApi.workspace.workspaceFolders)
+                roots.push(workspaceFolder.uri.fsPath);
         }
+
+        if (roots.length == 0)
+            roots.push(process.cwd());
+
         return roots;
     }
 
@@ -913,7 +922,7 @@ export class ASDebugSession extends LoggingDebugSession
         for (let root of this._rootPaths)
         {
             let relativePath = path.relative(root, filePath);
-            if (filePath.includes(relativePath))
+            if (relativePath && !relativePath.startsWith("..") && !path.isAbsolute(relativePath))
             {
                 return relativePath.split(path.sep).join(".").replace(".as", "");
             }
@@ -925,5 +934,44 @@ export class ASDebugSession extends LoggingDebugSession
     private receiveDebugVersion(msg: unreal.Message)
     {
         this.debugServerVersion = msg.readInt();
+    }
+}
+
+function getDataBreakpointSettings()
+{
+    if (vscodeApi?.workspace?.getConfiguration)
+    {
+        const config = vscodeApi.workspace.getConfiguration("UnrealAngelscript.dataBreakpoints");
+        return {
+            cppBreakpoints: {
+                enable: config.get("cppBreakpoints.enable", false),
+                triggerCount: config.get("cppBreakpoints.triggerCount", 1),
+            },
+            asBreakpoints: {
+                triggerCount: config.get("asBreakpoints.triggerCount", -1),
+            },
+        };
+    }
+
+    return {
+        cppBreakpoints: {
+            enable: false,
+            triggerCount: 1,
+        },
+        asBreakpoints: {
+            triggerCount: -1,
+        },
+    };
+}
+
+function tryRequireVscode()
+{
+    try
+    {
+        return require('vscode');
+    }
+    catch
+    {
+        return null;
     }
 }

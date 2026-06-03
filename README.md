@@ -1,5 +1,84 @@
 Language Server and Debug Adapter for use with the UnrealEngine-Angelscript plugin from https://angelscript.hazelight.se
 
+## Zed Extension
+This repository also contains an experimental Zed extension port. It provides
+`.as` file association, comment/bracket configuration, basic Tree-sitter
+highlighting through Zed's C++ grammar, semantic token styling, and the existing
+Angelscript language server and debug adapter.
+
+To test it locally:
+
+1. Build the language server and standalone debug adapter:
+
+```
+cd language-server
+npm install
+cd ..
+cd extension
+npm install
+cd ..
+npm run compile:extension
+npm run compile:language-server
+```
+
+2. In Zed, run `zed: install dev extension` and select this repository. If
+   the extension was already installed before the build step, reinstall it so
+   Zed copies the generated `dist` files into its installed extension directory.
+
+3. Open the Unreal project's `Script` folder in Zed.
+
+The Zed extension will try these language-server locations in order:
+
+1. `lsp.ue-angelscript-ls.binary` from Zed settings.
+2. A `ue-angelscript-ls` executable on the project PATH.
+3. The local `language-server/dist/server.js` build output in this repository.
+
+If you install the dev extension from outside this repository, point Zed at the
+built server explicitly:
+
+```json
+{
+  "lsp": {
+    "ue-angelscript-ls": {
+      "binary": {
+        "path": "node",
+        "arguments": [
+          "/absolute/path/to/vscode-unreal-angelscript/language-server/dist/server.js"
+        ]
+      },
+      "settings": {
+        "unrealConnectionPort": 27099
+      }
+    }
+  },
+  "languages": {
+    "Angelscript": {
+      "semantic_tokens": "combined"
+    }
+  }
+}
+```
+
+For debugging, add an Angelscript entry to `.zed/debug.json`:
+
+```json
+[
+  {
+    "adapter": "Angelscript",
+    "label": "Debug Angelscript",
+    "request": "launch",
+    "hostname": "127.0.0.1",
+    "port": 27099,
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "trace": true
+  }
+]
+```
+
+The VS Code API browser views and VS Code command contributions are not yet
+ported. The current Zed port focuses on editor language support via LSP and
+the existing Debug Adapter Protocol bridge.
+
 ## Getting Started
 After building or downloading the Unreal Editor version with Angelscript
 enabled from the github page linked above, start the editor and use visual

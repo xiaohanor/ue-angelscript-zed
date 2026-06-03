@@ -4217,12 +4217,6 @@ function AddMethodOverrideSnippets(context : CompletionContext, completions : Ar
 
     let hasReturnType = curLineText.trim().indexOf(context.completingSymbol) != 0;
 
-    // Add the closing brace
-    textEdits.push(TextEdit.insert(
-        Position.create(position.line+1, 0),
-        currentIndent+"}\n",
-    ));
-
     // Add the UFUNCTION() macro if we don't have one
     let textEditsForEvent = new Array<TextEdit>();
     if (!hasUFunctionMacro)
@@ -4287,6 +4281,7 @@ function AddMethodOverrideSnippets(context : CompletionContext, completions : Ar
             complEdits = complEdits.concat(textEditsForEvent);
 
         let superStr = "";
+        let superCallReturns = false;
         if (parentMethod && parentMethod.declaredModule && (!parentMethod.returnType || parentMethod.returnType == "void" || parentMethod.hasMetaData("RequireSuperCall")))
         {
             superStr += "Super::"+method.name+"(";
@@ -4299,10 +4294,17 @@ function AddMethodOverrideSnippets(context : CompletionContext, completions : Ar
             superStr += ");";
 
             if (parentMethod.returnType && parentMethod.returnType != "void")
+            {
                 superStr = "return " + superStr;
+                superCallReturns = true;
+            }
             else
-                superStr += "\n"+currentIndent;
+            {
+                superStr += "\n";
+            }
         }
+
+        let blockSnippet = GetMethodOverrideBlockSnippet(currentIndent, superStr, superCallReturns);
 
         if (includeParamsOnly)
         {
@@ -4326,7 +4328,7 @@ function AddMethodOverrideSnippets(context : CompletionContext, completions : Ar
             completions.push({
                 label: method.returnType+" "+method.name+"(...)",
                 filterText: filterText,
-                insertText: complStr+"{\n"+currentIndent+superStr,
+                insertText: complStr+blockSnippet,
                 kind: CompletionItemKind.Snippet,
                 data: ["decl_snippet", method.containingType.name, method.name, method.id],
                 additionalTextEdits: complEdits,
@@ -4337,7 +4339,7 @@ function AddMethodOverrideSnippets(context : CompletionContext, completions : Ar
         {
             completions.push({
                 label: method.returnType+" "+method.name+"(...)",
-                insertText: method.returnType+" "+complStr+"{\n"+currentIndent+superStr,
+                insertText: method.returnType+" "+complStr+blockSnippet,
                 kind: CompletionItemKind.Snippet,
                 data: ["decl_snippet", method.containingType.name, method.name, method.id],
                 additionalTextEdits: complEdits,
@@ -4345,6 +4347,35 @@ function AddMethodOverrideSnippets(context : CompletionContext, completions : Ar
             });
         }
     });
+}
+
+function ExtendSnippetIndent(indent : string) : string
+{
+    if (!indent || indent.length == 0)
+        return "    ";
+    if (indent.includes("\t"))
+        return indent + "\t";
+    return indent + "    ";
+}
+
+function GetMethodOverrideBlockSnippet(currentIndent : string, superStr : string, superCallReturns : boolean) : string
+{
+    let bodyIndent = ExtendSnippetIndent(currentIndent);
+    let snippet = "{\n";
+    if (superStr.length != 0)
+    {
+        snippet += bodyIndent+superStr;
+        if (superCallReturns)
+            snippet += "$0\n";
+        else
+            snippet += bodyIndent+"$0\n";
+    }
+    else
+    {
+        snippet += bodyIndent+"$0\n";
+    }
+    snippet += currentIndent+"}";
+    return snippet;
 }
 
 function GetDeclarationSnippet(method : typedb.DBMethod, indent : string, includeReturnType : boolean) : string

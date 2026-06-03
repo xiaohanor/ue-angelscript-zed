@@ -1,4 +1,7 @@
 node_modules
 *.vsix
+extension.wasm
+grammars
 dist
 out
+target
